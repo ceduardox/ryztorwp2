@@ -768,19 +768,16 @@ export async function generateDeliveryComprobante(params: {
       "TOTAL <monto total> BS",
     ].filter(Boolean).join("\n");
 
-    const messages = [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `CONVERSACION:\n${params.conversationText}\n\n${instruction}` },
-    ];
-
-    const result = await requestOpenAiCompletion({
-      model: DEFAULT_OPENAI_MODEL,
-      messages,
-      maxTokens: 800,
-      temperature: 0.2,
-    });
-
-    const text = (result.responseText || "").trim();
+    // Usa el proveedor de IA configurado (DeepSeek/Groq/Muse/Gemini) con fallback a
+    // OpenAI, en vez de depender siempre de OpenAI. Asi el comprobante sigue
+    // funcionando aunque la cuenta de OpenAI se quede sin creditos.
+    const text = (
+      await generatePlainAiText(
+        systemPrompt,
+        `CONVERSACION:\n${params.conversationText}\n\n${instruction}`,
+        { maxTokens: 800, temperature: 0.2 },
+      )
+    ).trim();
     return text || null;
   } catch (error) {
     console.error("[DeliveryNotify] Error generando comprobante con IA:", error);
